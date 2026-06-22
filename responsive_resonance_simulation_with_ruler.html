@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>공명 정상파 시뮬레이션</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f3f3;color:#222}
+.wrap{max-width:980px;margin:auto;padding:12px}
+h2{text-align:center;font-size:clamp(1.2rem,4vw,2rem)}
+.controls{display:grid;gap:10px;background:#fff;padding:12px;border-radius:12px}
+.row{display:grid;grid-template-columns:90px 1fr 70px;gap:8px;align-items:center}
+input[type=range]{width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{padding:10px 14px;font-size:1rem;border:none;border-radius:8px;background:#1976d2;color:#fff}
+canvas{width:100%;height:auto;background:#fff;border:1px solid #aaa;display:block;margin-top:10px}
+.info{text-align:center;font-weight:bold;line-height:1.8;padding:10px}
+@media(max-width:600px){
+.row{grid-template-columns:1fr}
+label{text-align:left;font-weight:bold}
+button{flex:1}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h2>공명에 의한 정상파 형성 시뮬레이션</h2>
+
+<div class="controls">
+<div class="row"><label>진동수</label><input id="freq" type="range" min="0.2" max="5" step="0.01" value="1"><span id="freqText">1.00 Hz</span></div>
+<div class="row"><label>반사판</label><input id="wall" type="range" min="30" max="95" step="0.1" value="85"><span id="wallText">85.0 cm</span></div>
+<div class="btns">
+<button id="minusWall">-0.1cm</button>
+<button id="plusWall">+0.1cm</button>
+<button id="pauseBtn">일시정지</button>
+<button id="resetBtn">리셋</button>
+</div>
+</div>
+
+<canvas id="canvas" width="1000" height="500"></canvas>
+<div class="info">
+<div id="maxAmpText">기록 최대 진폭: 0</div>
+<div id="maxPosText">최대 진폭 위치: 0.0 cm</div>
+</div>
+</div>
+
+<script>
+const c=document.getElementById("canvas"),x=c.getContext("2d"),W=c.width,H=c.height,CY=H/2,PX=10,N=1000;
+let y=Array(N).fill(0),p=Array(N).fill(0),n=Array(N).fill(0),run=true,t=0,f=1,w=85;
+const A=8,V=0.5,D=0.9995;let rA=0,rP=0,pT=0,pA=0,pP=0;
+const $=i=>document.getElementById(i),cm=v=>v*PX;
+function reset(){y.fill(0);p.fill(0);n.fill(0);t=rA=rP=pT=pA=pP=0}
+$("freq").oninput=e=>{f=+e.target.value;$("freqText").textContent=f.toFixed(2)+" Hz"}
+$("wall").oninput=e=>{w=+e.target.value;$("wallText").textContent=w.toFixed(1)+" cm"}
+$("plusWall").onclick=()=>{$("wall").value=w=Math.min(95,w+.1);$("wallText").textContent=w.toFixed(1)+" cm"}
+$("minusWall").onclick=()=>{$("wall").value=w=Math.max(30,w-.1);$("wallText").textContent=w.toFixed(1)+" cm"}
+$("pauseBtn").onclick=function(){run=!run;this.textContent=run?"일시정지":"재생"}
+$("resetBtn").onclick=reset;
+function step(){
+let wi=Math.floor((cm(w)/W)*(N-1));
+for(let i=1;i<wi;i++){n[i]=(2*y[i]-p[i]+V*V*(y[i+1]-2*y[i]+y[i-1]))*D}
+n[0]=A*Math.sin(2*Math.PI*f*t);n[wi]=0;for(let i=wi+1;i<N;i++)n[i]=0;[p,y,n]=[y,n,p];t+=.01;
+let m=0,idx=0;for(let i=0;i<wi;i++){let a=Math.abs(y[i]);if(a>m){m=a;idx=i}}
+let pos=idx/(N-1)*100;if(m>pA){pA=m;pP=pos}pT+=.01;
+if(pT>=1/f){if(pA>rA){rA=pA;rP=pP}pT=0;pA=0}
+}
+function draw(){
+x.clearRect(0,0,W,H);let wp=cm(w),wi=Math.floor((wp/W)*(N-1));
+x.beginPath();x.moveTo(0,CY);x.lineTo(W,CY);x.strokeStyle="#bbb";x.stroke();
+
+x.strokeStyle="#666";x.fillStyle="#333";
+let ry=CY+45;
+for(let cmv=0;cmv<=100;cmv++){
+ let xx=cmv*PX;
+ let hh=(cmv%10==0)?16:(cmv%5==0)?10:5;
+ x.beginPath();x.moveTo(xx,ry);x.lineTo(xx,ry+hh);x.stroke();
+ if(cmv%10==0)x.fillText(cmv,xx-6,ry+30);
+}
+x.fillText("cm",W-25,ry+30);
+x.beginPath();for(let i=0;i<=wi;i++){let xx=i*W/(N-1),yy=CY-y[i]*4;i?x.lineTo(xx,yy):x.moveTo(xx,yy)}
+x.strokeStyle="blue";x.lineWidth=2;x.stroke();
+x.fillStyle="red";x.beginPath();x.arc(rP*PX,CY,7,0,6.28);x.fill();
+x.fillStyle="green";x.fillRect(0,CY-60,12,120);
+x.fillStyle="#444";x.fillRect(wp,CY-140,10,280);
+$("maxAmpText").textContent="기록 최대 진폭: "+rA.toFixed(2);
+$("maxPosText").textContent="최대 진폭 위치: "+rP.toFixed(1)+" cm";
+}
+(function loop(){requestAnimationFrame(loop);if(run)for(let i=0;i<3;i++)step();draw()})();
+</script>
+</body></html>
