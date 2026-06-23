@@ -71,11 +71,12 @@ x.beginPath();x.moveTo(0,CY);x.lineTo(W,CY);x.strokeStyle="#bbb";x.stroke();
 
 x.strokeStyle="#666";x.fillStyle="#333";
 let ry=CY+45;
+x.font="20px Arial";
 for(let cmv=0;cmv<=100;cmv++){
  let xx=cmv*PX;
- let hh=(cmv%10==0)?16:(cmv%5==0)?10:5;
+ let hh=(cmv%5==0)?16:5;
  x.beginPath();x.moveTo(xx,ry);x.lineTo(xx,ry+hh);x.stroke();
- if(cmv%10==0)x.fillText(cmv,xx-6,ry+30);
+ if(cmv%5==0)x.fillText(cmv,xx-10,ry+38);
 }
 x.fillText("cm",W-25,ry+30);
 x.beginPath();for(let i=0;i<=wi;i++){let xx=i*W/(N-1),yy=CY-y[i]*4;i?x.lineTo(xx,yy):x.moveTo(xx,yy)}
